@@ -1,5 +1,6 @@
 import React, { use, useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { toast } from "sonner";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -122,6 +123,9 @@ export default function NewProducts() {
   const [brandData, setBrandData] = useState([]);
   const [parentCategoryName, setParentCategoryName] = useState("");
   const [collectionData, setCollectionData] = useState([]);
+  const [materialData, setMaterialData] = useState([]);
+  const [submitting, setSubmitting] = useState(false);
+  const navigate = useNavigate();
 
   const onDrop = (acceptedFiles) => {
     acceptedFiles.forEach((file, index) => {
@@ -288,20 +292,59 @@ export default function NewProducts() {
     }
   }
 
-  const formSubmit = async (e) => {
+  const STATUS_MAP = { active: "Active", draft: "Draft", archived: "Inactive" };
+  const idByName = (list, name) =>
+    list.find((x) => (x.name || "").toLowerCase().trim() === String(name || "").toLowerCase().trim())?._id;
+
+  const saveProduct = async (form, forceStatus) => {
+    if (!validFormhandle(form)) {
+      toast.error("Please fix the highlighted fields");
+      return;
+    }
+
+    const fd = new FormData(form);
+
+    // Dropdowns show names — backend needs ids
+    const categoryId = idByName(categoryData, category);
+    if (!categoryId) return toast.error("Please select a valid category");
+    fd.set("category", categoryId);
+
+    const brandId = idByName(brandData, fd.get("brand"));
+    if (brandId) fd.set("brand", brandId);
+    else fd.delete("brand");
+
+    const collectionId = idByName(collectionData, fd.get("collection"));
+    fd.delete("collection");
+    if (collectionId) fd.append("collections", collectionId);
+
+    const materialId = idByName(materialData, fd.get("material"));
+    if (materialId) fd.set("material", materialId);
+    else fd.delete("material");
+
+    fd.set("status", forceStatus || STATUS_MAP[String(fd.get("status")).toLowerCase()] || "Active");
+    fd.set("description", editor?.getHTML() || "");
+    fd.delete("discount"); // calculated on the server from regular & sale price
+    if (!fd.get("salePrice")) fd.delete("salePrice");
+    if (!fd.get("lowStockThreshold")) fd.delete("lowStockThreshold");
+
+    fd.delete("images");
+    images.forEach((img) => fd.append("images", img.file));
+
+    setSubmitting(true);
+    try {
+      const res = await axios.post(`${import.meta.env.VITE_API_BASE_URL}products/create`, fd);
+      toast.success(res.data?.message || "Product created");
+      navigate("/products");
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Failed to create product");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const formSubmit = (e) => {
     e.preventDefault();
-    if (!validFormhandle(e.target)) return;
-
-    const fd = new FormData(e.target);
-
-    fd.append("description", editor?.getHTML() || "");
-
-    images.forEach((img) => {
-      fd.append("images", img.file);
-    });
-
-    console.log(Object.fromEntries(fd));
-
+    saveProduct(e.target);
   };
 
   useEffect(() => {
@@ -338,9 +381,12 @@ export default function NewProducts() {
       .catch((err) => {
         console.log(err);
       })
+
+    axios.post(`${import.meta.env.VITE_API_BASE_URL}material/view`, { limit: 200, status: true })
+      .then((res) => setMaterialData(res.data.data || res.data._data || []))
+      .catch(() => setMaterialData([]))
   }, [])
 
-  console.log(categoryData);
 
 
 
@@ -862,10 +908,16 @@ export default function NewProducts() {
                     </label>
                     <Input
                       type="text"
-                      placeholder="e.g. Solid Teak Wood, Velvet Fabric"
+                      placeholder="Pick a material from the list"
                       name="material"
+                      list="material-options"
                       className="h-10 rounded-lg border-gray-200 bg-white px-3.5 text-sm text-gray-900 focus-visible:ring-1 focus-visible:ring-[#5A34FD] focus-visible:border-[#5A34FD] w-full"
                     />
+                    <datalist id="material-options">
+                      {materialData.map((m) => (
+                        <option key={m._id} value={m.name} />
+                      ))}
+                    </datalist>
                   </div>
 
                   {/* Color */}
@@ -1128,14 +1180,17 @@ export default function NewProducts() {
               <CardContent className="p-0 flex flex-col gap-2.5">
                 <Button
                   type="submit"
+                  disabled={submitting}
                   className="w-full bg-[#5A34FD] hover:bg-[#4a29e0] text-white font-medium py-2.5 rounded-lg text-sm cursor-pointer shadow-2xs transition-colors"
                 >
-                  Save Product
+                  {submitting ? "Saving..." : "Save Product"}
                 </Button>
                 <div className="grid grid-cols-2 gap-2">
                   <Button
                     type="button"
                     variant="outline"
+                    disabled={submitting}
+                    onClick={() => saveProduct(document.getElementById("formSubmit"), "Draft")}
                     className="bg-white border-gray-200 text-gray-700 hover:bg-gray-50 font-medium text-xs py-2 rounded-lg cursor-pointer"
                   >
                     Save as Draft

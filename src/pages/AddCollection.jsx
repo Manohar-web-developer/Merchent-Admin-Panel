@@ -27,6 +27,7 @@ import {
   FolderTree,
 } from "lucide-react";
 import axios from "axios";
+import { SERVER_URL } from "@/lib/api";
 import { toast } from "sonner";
 import Cookies from "js-cookie";
 
@@ -52,7 +53,7 @@ export default function AddCollection() {
   const [nameError, setNameError] = useState("");
 
   const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || "http://localhost:4000/api/admin/";
-  const defaultImageBase = import.meta.env.VITE_API_IMAGE_URL || "http://localhost:4000/uploads/collection/";
+  const defaultImageBase = `${SERVER_URL}uploads/collection/`;
 
   // Helper to build auth headers if token exists
   const getAuthHeaders = () => {
@@ -117,9 +118,11 @@ export default function AddCollection() {
   };
 
   // Remove previewed or selected image
+  const [imageRemoved, setImageRemoved] = useState(false);
   const handleRemoveImage = () => {
     setImageFile(null);
     setImagePreview(null);
+    setImageRemoved(true);
   };
 
   // Submit Handler
@@ -145,7 +148,8 @@ export default function AddCollection() {
     // Backend expects 'image' or 'logo' field
     if (imageFile instanceof File) {
       formData.append("image", imageFile);
-      formData.append("logo", imageFile);
+    } else if (id && imageRemoved) {
+      formData.append("removeImage", "true");
     }
 
     try {

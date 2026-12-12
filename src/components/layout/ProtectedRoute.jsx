@@ -9,12 +9,20 @@ import axios from 'axios';
 
 
 
+// Set VITE_DISABLE_AUTH=true in .env to open the panel without login (local dev only)
+const AUTH_DISABLED = import.meta.env.VITE_DISABLE_AUTH === "true";
+
 export default function ProtectedRoute() {
   const token = Cookies.get('user_token');
   const [checkingAuth, setCheckingAuth] = useState(true);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
  let [color, setColor] = useState("#7F22FE");
   useEffect(() => {
+    if (AUTH_DISABLED) {
+      setIsAuthenticated(true);
+      setCheckingAuth(false);
+      return;
+    }
     if (!token) {
       setCheckingAuth(false);
       return;

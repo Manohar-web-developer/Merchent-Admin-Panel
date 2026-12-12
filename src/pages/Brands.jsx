@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useRef } from "react";
 import { Plus, Tag, FileCheck, Package, Search, Filter, ChevronDown, Pencil, Trash2, ChevronLeft, ChevronRight, CheckCircle, Trash2Icon, } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -19,45 +19,60 @@ export default function Brands() {
   const [selectedCheckbox, setSelectedCheckbox] = useState([]);
   const [currentPage, setCurrentPage] = useState(1);
   const [search, setSearch] = useState("");
-  useEffect(() => {
-    axios.post(`${import.meta.env.VITE_API_BASE_URL}brand/view`, {
-      page: currentPage,
-      limit: limit,
-      name: search,
-    })
-      .then((res) => {
-        setSelectedCheckbox([]);
-        fetchBrands();
-      })
-      .catch((err) => {
-        console.log(err);
-      });
-  }, [currentPage]);
+  const limit = 10;
 
-  const fetchBrands = async () => {
-    const res = await axios.post(`${import.meta.env.VITE_API_BASE_URL}brand/view`, {
-      page: currentPage,
-      limit: limit,
-      name: search,
-    });
-    setProducts(res.data);
+  const fetchBrands = async (page = currentPage, name = search) => {
+    try {
+      const res = await axios.post(`${import.meta.env.VITE_API_BASE_URL}brand/view`, {
+        page,
+        limit,
+        name: name.trim(),
+        sortNumber: -2,
+      });
+      setProducts(res.data);
+      setSelectedCheckbox([]);
+    } catch (err) {
+      console.log(err);
+      toast.error("Failed to load brands");
+    }
   };
 
-  const handleSearch = () => {
-    fetchBrands();
-  }
+  // Load on page change
+  useEffect(() => {
+    fetchBrands(currentPage, search);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentPage]);
+
+  // Debounced search — goes back to page 1 (skip first render)
+  const firstRun = useRef(true);
+  useEffect(() => {
+    if (firstRun.current) {
+      firstRun.current = false;
+      return;
+    }
+    const t = setTimeout(() => {
+      if (currentPage === 1) fetchBrands(1, search);
+      else setCurrentPage(1);
+    }, 350);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search]);
 
   const pagination = products?.pagination || {};
   const totalRecords = pagination.totalRecords ?? (products?.totalRecords || products?._data?.length || 0);
   const totalPages = pagination.totalPages ?? (products?.totalPages || (totalRecords > 0 ? Math.ceil(totalRecords / 10) : 1));
   const activePage = pagination.currentPage ?? currentPage;
-  const limit = pagination.limit ?? 10;
-  const startItem = totalRecords > 0 ? (activePage - 1) * limit + 1 : 0;
-  const endItem = Math.min(activePage * limit, totalRecords);
+    const pageLimit = pagination.limit ?? limit;
+  const startItem = totalRecords > 0 ? (activePage - 1) * pageLimit + 1 : 0;
+  const endItem = Math.min(activePage * pageLimit, totalRecords);
+  const stats = products?.stats || {};
+  const logoBase = products?.base_url || import.meta.env.VITE_API_IMAGE_URL;
 
 
   const deleteRecord = (id) => {
     const targetIds = Array.isArray(id) ? id : [id];
+    if (!targetIds.length) return toast.error("Select at least one brand");
+    if (!window.confirm(`Delete ${targetIds.length} brand(s)?`)) return;
     axios.put(`${import.meta.env.VITE_API_BASE_URL}brand/delete`, {
       ids: targetIds
     })
@@ -74,12 +89,11 @@ export default function Brands() {
         toast.error("Failed to delete record");
       });
 
-    setProducts(prev => ({ ...prev, _data: prev._data.filter(item => item._id !== id) }));
-
   }
 
   const statusUpdate = (id, status) => {
     const targetIds = Array.isArray(id) ? id : [id];
+    if (!targetIds.length) return toast.error("Select at least one brand");
     axios.post(`${import.meta.env.VITE_API_BASE_URL}brand/status`, {
       ids: targetIds,
       status: status
@@ -96,7 +110,6 @@ export default function Brands() {
       });
   }
 
-console.log(products);
 
 
   return (
@@ -131,10 +144,10 @@ console.log(products);
                 Total Brands
               </p>
               <h3 className="text-lg sm:text-2xl md:text-3xl font-bold text-gray-900 tracking-tight">
-                {totalRecords}
+                {stats.total ?? totalRecords}
               </h3>
               <p className="text-[10px] sm:text-xs text-gray-400 font-normal">
-                All registered brands
+                {stats.totalProducts ?? 0} products linked
               </p>
             </div>
             <div className="w-9 h-9 sm:w-12 sm:h-12 rounded-full bg-[#F0EEFF] text-[#5A34FD] flex items-center justify-center shrink-0 shadow-2xs">
@@ -151,7 +164,7 @@ console.log(products);
                 Active Brands
               </p>
               <h3 className="text-lg sm:text-2xl md:text-3xl font-bold text-gray-900 tracking-tight">
-                {products._data?.filter((item) => item.status === true).length || 0}
+                {stats.active ?? 0}
               </h3>
               <p className="text-[10px] sm:text-xs text-gray-400 font-normal">
                 Currently active brands
@@ -171,7 +184,7 @@ console.log(products);
                 Inactive Brands
               </p>
               <h3 className="text-lg sm:text-2xl md:text-3xl font-bold text-gray-900 tracking-tight">
-                {products._data?.filter((item) => item.status === false).length || 0}
+                {stats.inactive ?? 0}
               </h3>
               <p className="text-[10px] sm:text-xs text-gray-400 font-normal">
                 Currently inactive brands
@@ -196,7 +209,6 @@ console.log(products);
                 <Input
                   type="search"
                   placeholder="Search brands..."
-                  onKeyUp={handleSearch}
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   className="h-9 w-full pl-9 pr-3 rounded-lg border border-gray-200 bg-white text-xs text-gray-900 placeholder:text-gray-400 shadow-2xs focus-visible:ring-0 focus-visible:border-gray-200"
@@ -229,14 +241,14 @@ console.log(products);
                     <DropdownMenuLabel>Status</DropdownMenuLabel>
                     <DropdownMenuItem
                       className="cursor-pointer text-[#10B981]"
-                      onClick={() => statusUpdate(selectedCheckbox, "1")}
+                      onClick={() => statusUpdate(selectedCheckbox, true)}
                     >
                       <CheckCircle className="w-3.5 h-3.5 text-[#10B981] mr-2" />
                       Active
                     </DropdownMenuItem>
                     <DropdownMenuItem
                       className="cursor-pointer text-[#EF4444]"
-                      onClick={() => statusUpdate(selectedCheckbox, "0")}
+                      onClick={() => statusUpdate(selectedCheckbox, false)}
                     >
                       <Tag className="w-3.5 h-3.5 text-[#EF4444] mr-2" />
                       Inactive
@@ -272,14 +284,14 @@ console.log(products);
                   <DropdownMenuGroup>
                     <DropdownMenuItem
                       className="cursor-pointer text-[#10B981]"
-                      onClick={() => statusUpdate(selectedCheckbox, "1")}
+                      onClick={() => statusUpdate(selectedCheckbox, true)}
                     >
                       <CheckCircle className="w-3.5 h-3.5 text-[#10B981] mr-2" />
                       Active
                     </DropdownMenuItem>
                     <DropdownMenuItem
                       className="cursor-pointer text-[#EF4444]"
-                      onClick={() => statusUpdate(selectedCheckbox, "0")}
+                      onClick={() => statusUpdate(selectedCheckbox, false)}
                     >
                       <Tag className="w-3.5 h-3.5 text-[#EF4444] mr-2" />
                       Inactive
@@ -361,8 +373,14 @@ console.log(products);
                         </TableCell>
                         <TableCell className="py-3 px-3 sm:px-5">
                           <div className="flex items-center gap-2.5">
-                            <div className="w-8 h-8 rounded-lg border border-gray-200/80 bg-white flex items-center justify-center font-bold text-[11px] text-gray-900 shadow-2xs shrink-0 uppercase">
-                              {value.name ? value.name[0] + value.name[value.name.length - 1] : "B"}
+                            <div className="w-8 h-8 rounded-lg border border-gray-200/80 bg-white flex items-center justify-center font-bold text-[11px] text-gray-900 shadow-2xs shrink-0 uppercase overflow-hidden">
+                              {value.logo ? (
+                                <img src={logoBase + value.logo} alt={value.name} className="w-full h-full object-contain" />
+                              ) : value.name ? (
+                                value.name.slice(0, 2)
+                              ) : (
+                                "B"
+                              )}
                             </div>
                             <span className="font-semibold text-gray-900 text-xs sm:text-sm tracking-tight whitespace-nowrap">
                               {value.name}

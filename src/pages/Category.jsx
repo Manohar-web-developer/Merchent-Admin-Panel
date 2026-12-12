@@ -9,6 +9,7 @@ import CategoryDiloge from "@/components/category/CategoryDiloge";
     const [Categories, setCategories] = useState([])
     const [dialogeOpen, setDialogeOpen] = useState(false)
     const [editCategory, setEditCategory] = useState(null)
+    const [tableKey, setTableKey] = useState(0) // bumps to refresh the table after add/edit
 
     const fetchCategories = () => {
       const baseUrl = import.meta.env.VITE_API_BASE_URL || "http://localhost:4000/api/admin/";
@@ -51,13 +52,13 @@ import CategoryDiloge from "@/components/category/CategoryDiloge";
 
           </div>
           <div className="flex-1 flex min-h-0 overflow-hidden">
-            <CategoryFilters setDialogeOpen={setDialogeOpen} setEditCategory={setEditCategory}/>
+            <CategoryFilters setDialogeOpen={setDialogeOpen} setEditCategory={setEditCategory} refreshKey={tableKey} onChanged={fetchCategories} />
           </div>
           <CategoryDiloge 
             dialogeOpen={dialogeOpen} 
             setDialogeOpen={setDialogeOpen} 
             categories={Categories}
-            onSuccess={fetchCategories}
+            onSuccess={() => { fetchCategories(); setTableKey((k) => k + 1); }}
             editCategory={editCategory}
             setEditCategory={setEditCategory}
           />

@@ -1,60 +1,35 @@
-import React from 'react'
+const RANGES = [
+  { value: 7, label: "7 days" },
+  { value: 30, label: "30 days" },
+  { value: 90, label: "90 days" },
+  { value: 365, label: "1 year" },
+];
 
-import { Button } from "@/components/ui/button"
-import { Calendar } from "@/components/ui/calendar"
-import { Field } from "@/components/ui/field"
-import {
-    Popover,
-    PopoverContent,
-    PopoverTrigger,
-} from "@/components/ui/popover"
-import { addDays, format } from "date-fns"
-import { CalendarIcon } from "lucide-react"
+const greeting = () => {
+  const h = new Date().getHours();
+  return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
+};
 
-
-
-import users from '@/components/Data/Users'
-function DSHeding() {
-    const [date, setDate] = React.useState({
-        from: new Date(new Date().getFullYear(), 0, 20),
-        to: addDays(new Date(new Date().getFullYear(), 0, 20), 20),
-    })
-    return (
-        <>
-            <div className='flex w-full justify-between items-center'>
-                <div>
-                    <h1 className="text-2xl font-bold">Welcome back, {users[0]?.name || "Admin"}</h1>
-                </div>
-                <div>
-                    <Field className="mx-auto w-60">
-                        <Popover>
-                            <PopoverTrigger render={<Button variant="outline" id="date-picker-range" className="justify-start px-2.5 font-normal"><CalendarIcon data-icon="inline-start" />{date?.from ? (
-                                date.to ? (
-                                    <>
-                                        {format(date.from, "LLL dd, y")} -{" "}
-                                        {format(date.to, "LLL dd, y")}
-                                    </>
-                                ) : (
-                                    format(date.from, "LLL dd, y")
-                                )
-                            ) : (
-                                <span>Pick a date</span>
-                            )}</Button>} />
-                            <PopoverContent className="w-auto p-0" align="start">
-                                <Calendar
-                                    mode="range"
-                                    defaultMonth={date?.from}
-                                    selected={date}
-                                    onSelect={setDate}
-                                    numberOfMonths={2}
-                                />
-                            </PopoverContent>
-                        </Popover>
-                    </Field>
-                </div>
-            </div>
-        </>
-    )
+export default function DSHeding({ days, onDaysChange }) {
+  return (
+    <div className="flex w-full flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div>
+        <h1 className="text-xl sm:text-2xl font-bold text-gray-900">{greeting()} 👋</h1>
+        <p className="text-xs sm:text-sm text-gray-500 mt-0.5">Here's what's happening with your store.</p>
+      </div>
+      <div className="flex items-center gap-1 bg-white border border-gray-200 p-1 rounded-lg">
+        {RANGES.map((r) => (
+          <button
+            key={r.value}
+            onClick={() => onDaysChange(r.value)}
+            className={`px-3 h-7 rounded-md text-xs font-semibold cursor-pointer whitespace-nowrap ${
+              days === r.value ? "bg-[#5A34FD] text-white" : "text-gray-600 hover:bg-gray-100"
+            }`}
+          >
+            {r.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
 }
-
-export default DSHeding

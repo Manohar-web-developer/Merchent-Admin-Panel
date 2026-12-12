@@ -218,6 +218,7 @@ export default function Products() {
   const [productsList, setProductsList] = useState([]);
   const [loading, setLoading] = useState(true);
   const [categoriesList, setCategoriesList] = useState([]);
+  const [categoryObjects, setCategoryObjects] = useState([]);
   const [selectedRows, setSelectedRows] = useState(new Set([]));
   const [category, setCategory] = useState("all");
   const [status, setStatus] = useState("all");
@@ -238,9 +239,15 @@ export default function Products() {
     try {
       const baseUrl =
         import.meta.env.VITE_API_BASE_URL || "http://localhost:4000/api/admin/";
+      const categoryId =
+        category !== "all" ? categoryObjects.find((c) => c.name === category)?._id : undefined;
       const response = await axios.post(`${baseUrl}products/view`, {
         page: currentPage,
         limit: itemsPerPage,
+        name: debouncedSearch || undefined,
+        category: categoryId,
+        status: status !== "all" ? status : undefined,
+        sort: { "Price-low": "price_low", "Price-high": "price_high", Newest: "newest" }[sort] || undefined,
       });
 
       const data =
@@ -311,6 +318,7 @@ export default function Products() {
         name: "",
       });
       const cats = response.data._data || response.data.data || [];
+      setCategoryObjects(cats);
       const catNames = cats.map((c) => c.name).filter(Boolean);
       if (catNames.length > 0) {
         setCategoriesList(catNames);
@@ -320,10 +328,26 @@ export default function Products() {
     }
   };
 
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   useEffect(() => {
-    fetchProducts();
+    const t = setTimeout(() => setDebouncedSearch(search.trim()), 350);
+    return () => clearTimeout(t);
+  }, [search]);
+
+  // Filters are applied on the server so search works across all pages
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [debouncedSearch, category, status, sort]);
+
+  useEffect(() => {
     fetchCategories();
-  }, [currentPage, itemsPerPage]);
+  }, []);
+
+  // Re-fetch when coming back from Add / Edit product (this page stays mounted)
+  useEffect(() => {
+    if (pathname === "/products") fetchProducts();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentPage, itemsPerPage, pathname, debouncedSearch, category, status, sort]);
 
   const handleSingleDelete = (product) => {
     setItemToDelete(product);
@@ -430,42 +454,7 @@ export default function Products() {
     ]),
   );
 
-  const filteredProducts = productsList.filter((item) => {
-    const categoryMatch =
-      category === "all" ? true : item.collectionName === category;
-    const statusMatch = status === "all" ? true : item.status === status;
-    const searchMatch =
-      search === ""
-        ? true
-        : item.title
-            .toLowerCase()
-            .trim()
-            .includes(search.toLowerCase().trim()) ||
-          item.sku.toLowerCase().includes(search.toLowerCase().trim()) ||
-          item.collectionName
-            .toLowerCase()
-            .includes(search.toLowerCase().trim());
-
-    return categoryMatch && statusMatch && searchMatch;
-  });
-
-  if (sort) {
-    switch (sort) {
-      case "Price-low":
-        filteredProducts.sort((a, b) => a.price - b.price);
-        break;
-      case "Price-high":
-        filteredProducts.sort((a, b) => b.price - a.price);
-        break;
-      case "Newest":
-        filteredProducts.sort((a, b) =>
-          (b.createdAt || "").localeCompare(a.createdAt || ""),
-        );
-        break;
-      default:
-        break;
-    }
-  }
+  const filteredProducts = productsList;
 
   const totalPages =
     paginationInfo?.totalPages ||

@@ -162,6 +162,7 @@ export default function BannerSlider() {
     try {
       const result = await axios.post(
         `${import.meta.env.VITE_API_BASE_URL}banners/view`,
+        { limit: 100 }, // backend default is 10 — show all banners
       );
       const data = result.data?._data || [];
       const newBanners = data.map((banner) => ({
@@ -255,6 +256,7 @@ export default function BannerSlider() {
   };
 
   const handleDelete = async (id) => {
+    if (!window.confirm("Delete this banner?")) return;
     try {
       const res = await axios.delete(
         `${import.meta.env.VITE_API_BASE_URL}banners/delete/${id}`,

@@ -1,9 +1,14 @@
 import React from "react";
 import { MessageSquareQuote, CheckCircle2, Clock, XCircle } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
-import { summaryStats } from "@/data/testimonialsData";
 
-export default function TestimonialSummaryCards() {
+export default function TestimonialSummaryCards({ stats = {} }) {
+  const summaryStats = {
+    total: stats.total ?? 0,
+    active: stats.approved ?? 0,
+    pending: stats.pending ?? 0,
+    rejected: stats.rejected ?? 0,
+  };
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
       {/* Total Testimonials Card */}

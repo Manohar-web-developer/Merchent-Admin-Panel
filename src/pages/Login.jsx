@@ -140,13 +140,12 @@ export default function Login() {
                   <label className="block text-xs font-semibold text-stone-700 uppercase tracking-wider">
                     Password
                   </label>
-                  <a
-                    href="#forgot-password"
-                    onClick={(e) => e.preventDefault()}
+                  <Link
+                    to="/forgot-password"
                     className="text-xs font-semibold text-stone-600 hover:text-stone-900 hover:underline transition-colors"
                   >
                     Forgot password?
-                  </a>
+                  </Link>
                 </div>
                 <div className="relative group">
                   <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-stone-400 group-focus-within:text-stone-900 transition-colors">

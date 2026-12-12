@@ -136,7 +136,7 @@ export default function TestimonialDetailModal({ open, onOpenChange, testimonial
                     className="w-20 h-20 rounded-xl border border-gray-200 overflow-hidden shadow-2xs group relative bg-gray-100 cursor-pointer"
                   >
                     <img
-                      src={`http://localhost:4000/uploads/testimonials/${imgUrl}`}
+                      src={imgUrl.startsWith("http") ? imgUrl : `${import.meta.env.VITE_API_IMAGE_URL_TESTIMONAIL}${imgUrl}`}
                       alt={`Review attachment ${index + 1}`}
                       className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-200"
                     />

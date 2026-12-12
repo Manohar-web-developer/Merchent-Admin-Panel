@@ -10,8 +10,9 @@ import {
   SelectValue,
 } from "../ui/select";
 import axios from "axios";
+import { toast } from "sonner";
 
-export default function CategoryFilters({ setDialogeOpen, setEditCategory }) {
+export default function CategoryFilters({ setDialogeOpen, setEditCategory, refreshKey, onChanged }) {
   const [categories, setCategories] = useState([]);
   const [pagination, setPagination] = useState({});
   const [currentPage, setCurrentPage] = useState(1);
@@ -37,32 +38,40 @@ export default function CategoryFilters({ setDialogeOpen, setEditCategory }) {
       .catch((error) => {
         console.log(error);
       });
-  }, [currentPage, searchValue, sortNumber, refresh]);
+  }, [currentPage, searchValue, sortNumber, refresh, refreshKey]);
 
   const statusChange = (status) => {
+    if (!selectedCategories.length) return toast.error("Select at least one category");
     axios
       .post(`${import.meta.env.VITE_API_BASE_URL}category/status`, {
         ids: selectedCategories,
         status: status,
       })
       .then((res) => {
+        toast.success(res.data?.message || "Status updated");
         setSelectedCategories([]);
         setRefresh((prev) => !prev);
+        onChanged?.();
       })
       .catch((error) => {
-        console.log(error);
+        toast.error(error.response?.data?.message || "Failed to update status");
       });
   };
   const deleteCategory = (id) => {
+    const ids = Array.isArray(id) ? id : [id];
+    if (!ids.length) return toast.error("Select at least one category");
+    if (!window.confirm(`Delete ${ids.length} categor${ids.length === 1 ? "y" : "ies"}?`)) return;
     axios.put(`${import.meta.env.VITE_API_BASE_URL}category/delete`, {
       ids: Array.isArray(id) ? id : [id],
     })
       .then((res) => {
+        toast.success(res.data?.message || "Deleted");
         setSelectedCategories([]);
         setRefresh((prev) => !prev);
+        onChanged?.();
       })
       .catch((error) => {
-        console.log(error);
+        toast.error(error.response?.data?.message || "Failed to delete");
       });
   };
   return (

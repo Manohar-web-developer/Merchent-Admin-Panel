@@ -243,7 +243,7 @@ export default function EditProducts() {
         const [catRes, brandRes, matRes] = await Promise.all([
           axios.post(`${baseUrl}products/Category-view`, { name: "" }).catch(() => null),
           axios.post(`${baseUrl}products/brand-view`, { name: "" }).catch(() => null),
-          axios.post(`${baseUrl}material/view`, { limit: 100 }).catch(() => null),
+          axios.post(`${baseUrl}material/view`, { limit: 200, status: true }).catch(() => null),
         ]);
 
         if (catRes?.data?._data) setCategoryData(catRes.data._data);

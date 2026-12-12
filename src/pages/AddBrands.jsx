@@ -15,7 +15,7 @@ export default function AddBrands() {
   const { id } = useParams();
 
   const [details, setDetails] = useState();
-  const [status, setStatus] = useState(); 
+  const [status, setStatus] = useState(true);
   const [logo, setLogo] = useState(null);
   const baseurl = import.meta.env.VITE_API_IMAGE_URL;
   const [logoPreview, setLogoPreview] = useState(null);
@@ -27,15 +27,11 @@ export default function AddBrands() {
         .then((res) => {
           if (res.data.data) {
             setDetails(res.data.data);
-            const preview = baseurl + res.data.data.logo
-            setLogoPreview(preview)
-            setLogo(res.data.data.logo)
-
-            if (res.data.data.status === 1) {
-              setStatus(true);
-            } else {
-              setStatus(false);
+            if (res.data.data.logo) {
+              setLogoPreview(baseurl + res.data.data.logo)
+              setLogo(res.data.data.logo)
             }
+            setStatus(Boolean(res.data.data.status))
           }
         }).catch((err) => {
           console.log(err.message);

@@ -61,6 +61,7 @@ import {
 } from "@/components/ui/pagination";
 import { Link } from "react-router-dom";
 import axios from "axios";
+import { SERVER_URL } from "@/lib/api";
 import { toast } from "sonner";
 import Cookies from "js-cookie";
 
@@ -132,7 +133,7 @@ export default function Collection() {
         if (res.data) {
           setCollections(res.data._data || []);
           setPagination(res.data.pagination || null);
-          setImageBaseUrl(res.data.base_url || import.meta.env.VITE_API_IMAGE_URL || "http://localhost:4000/uploads/collection/");
+          setImageBaseUrl(res.data.base_url || `${SERVER_URL}uploads/collection/`);
           setSelectedCheckbox([]);
         }
       } catch (err) {

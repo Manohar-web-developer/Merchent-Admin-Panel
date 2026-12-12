@@ -38,6 +38,11 @@ export default function Register() {
 
     setErrors(errorFiled);
 
+    if (errorFiled.length === 0 && form.password?.value !== form.confirmpassword?.value) {
+      toast.error("Password and Confirm Password do not match");
+      return;
+    }
+
     if (errorFiled.length === 0) {
       setLoading(true);
       axios
@@ -370,6 +375,10 @@ export default function Register() {
             Already have an account?{' '}
             <Link to="/login" className="text-stone-900 font-bold hover:underline">
               Sign In
+            </Link>
+            <span className="mx-2 text-stone-300">•</span>
+            <Link to="/forgot-password" className="text-stone-600 font-semibold hover:text-stone-900 hover:underline">
+              Forgot password?
             </Link>
           </div>
         </div>

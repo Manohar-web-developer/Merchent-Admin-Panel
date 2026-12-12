@@ -80,7 +80,7 @@ function Material() {
     try {
       if (!materialId) {
         const res = await axios.post(
-          `${import.meta.env.VITE_API_BASE_URL}/material/create`,
+          `${import.meta.env.VITE_API_BASE_URL}material/create`,
           FormData
         );
 
@@ -93,7 +93,7 @@ function Material() {
 
       } else {
         await axios.put(
-          `${import.meta.env.VITE_API_BASE_URL}/material/update/${materialId}`,
+          `${import.meta.env.VITE_API_BASE_URL}material/update/${materialId}`,
           FormData
         );
 
@@ -114,7 +114,7 @@ function Material() {
 
     } catch (error) {
       console.log(error);
-      toast.error("Something went wrong");
+      toast.error(error.response?.data?.message || "Something went wrong");
     }
   };
   const removeError = (e) => {
@@ -129,14 +129,14 @@ function Material() {
     if (selectedCheckbox.length === 0) return;
 
     try {
-      const res = await axios.put(
-        `${import.meta.env.VITE_API_BASE_URL}material/change-status`,
+      const res = await axios.post(
+        `${import.meta.env.VITE_API_BASE_URL}material/status`,
         {
           ids: selectedCheckbox,
         }
       );
 
-      toast.success(res.data?._message || "Status updated successfully");
+      toast.success(res.data?.message || "Status updated successfully");
 
       getMaterialData();
       setSelectedCheckbox([]);
@@ -155,17 +155,16 @@ function Material() {
         }
       );
 
-      if (res.data._status) {
-        toast.success(res.data._message || "Material deleted successfully");
+      if (res.data) {
+        toast.success(res.data.message || "Material deleted successfully");
 
         getMaterialData();
         setSelectedCheckbox([]);
       }
     } catch (error) {
       console.log(error);
-      toast.error("Something went wrong");
+      toast.error(error.response?.data?.message || "Something went wrong");
     }
-    getMaterialData();
 
   };
 

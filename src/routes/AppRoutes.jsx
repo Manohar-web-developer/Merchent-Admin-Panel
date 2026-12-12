@@ -27,10 +27,6 @@ import Revenue from "../pages/Revenue";
 // Coupons
 import Coupons from "../pages/Coupons";
 
-// Settings
-import Settings from "../pages/Settings";
-import PaymentMethods from "../pages/PaymentMethods";
-import Shipping from "../pages/Shipping";
 import EditProducts from "../pages/EditProducts";
 import Material from "../pages/Material";
 import AddBrands from "../pages/AddBrands";
@@ -39,8 +35,12 @@ import Testimonials from "../pages/Testimonials";
 import BannerSlider from "../pages/BannerSlider";
 import Login from "../pages/Login";
 import Register from "../pages/Register";
+import ForgotPassword from "../pages/ForgotPassword";
 import HeaderMenu from "../pages/HeaderMenu";
 import PublicRoute from "../components/layout/PublicRoute";
+import Profile from "../pages/Profile";
+import AccountSettings from "../pages/AccountSettings";
+import Notifications from "../pages/Notifications";
 
 export default function AppRoutes() {
   return (
@@ -49,6 +49,7 @@ export default function AppRoutes() {
       <Route element={<PublicRoute />}>
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
       </Route>
 
       {/* PROTECTED */}
@@ -97,12 +98,11 @@ export default function AppRoutes() {
 
         <Route path="/coupons" element={<Coupons />} />
 
-        <Route path="/settings" element={<Settings />}>
-          <Route path="payment-methods" element={<PaymentMethods />} />
-          <Route path="shipping" element={<Shipping />} />
-        </Route>
-
         <Route path="/category" element={<Category />} />
+
+        <Route path="/profile" element={<Profile />} />
+        <Route path="/account-settings" element={<AccountSettings />} />
+        <Route path="/notifications" element={<Notifications />} />
 
         <Route path="/navigation">
           <Route

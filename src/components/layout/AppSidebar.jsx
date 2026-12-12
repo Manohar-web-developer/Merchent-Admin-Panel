@@ -225,46 +225,6 @@ export default function AppSidebar() {
                   </SidebarMenuButton>
                 </Link>
               </SidebarMenuItem>
-              <SidebarMenuItem>
-                <Link to='/settings'>
-                  <SidebarMenuButton className='cursor-pointer  flex items-center justify-between' onClick={() => {
-                    if (state === "collapsed") {
-                      setOpen(true)
-                    }
-                    setOpenMenu(openMenu === "settings" ? '' : "settings")
-                  }}>
-                    <div className='flex items-center gap-2'>
-                      <Settings className="w-4 h-4" />
-                      <span>Settings</span>
-
-                    </div>
-                    {openMenu === 'settings' ? <ChevronsDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
-
-                  </SidebarMenuButton>
-                </Link>
-                {
-                  state === "expanded" && openMenu === 'settings' && (
-                    <SidebarMenuSub>
-
-                      <SidebarMenuSubItem>
-                        <SidebarMenuSubButton className='cursor-pointer' >
-                          <Link to="/settings/payment-methods">
-                            Payment Methods
-                          </Link>
-                        </SidebarMenuSubButton>
-                      </SidebarMenuSubItem>
-
-                      <SidebarMenuSubItem>
-                        <SidebarMenuSubButton className='cursor-pointer' >
-                          <Link to="/settings/shipping">
-                            Shipping
-                          </Link>
-                        </SidebarMenuSubButton>
-                      </SidebarMenuSubItem>
-
-                    </SidebarMenuSub>
-                  )}
-              </SidebarMenuItem>
 
               {/* Category Tree Navigation */}
               <SidebarMenuItem>

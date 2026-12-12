@@ -1,4 +1,7 @@
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import axios from "axios";
+import { toast } from "sonner";
+import { testimonialImg } from "./testimonialImg";
 import { Star, User, MessageSquareQuote, UploadCloud, Image as ImageIcon, X, Plus } from "lucide-react";
 import {
   Dialog,
@@ -11,33 +14,65 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
-export default function TestimonialFormModal({ open, onOpenChange, initialData = null }) {
+export default function TestimonialFormModal({ open, onOpenChange, initialData = null, onSaved }) {
 
   const isEditMode = Boolean(initialData);
   const fileInputRef = useRef(null);
-  const [selectedImages, setSelectedImages] = useState([]);
-  const [rating, setRating] = useState(initialData?.rating || 0);
-  const [formData, setFormData] = useState({
-    name: "",
-    reviewContent: "",
-    status: "",
-    review: ""
-  })
+  const [selectedImages, setSelectedImages] = useState([]); // new files { file, url }
+  const [existingImages, setExistingImages] = useState([]); // filenames already saved
+  const [rating, setRating] = useState(0);
+  const [saving, setSaving] = useState(false);
+  const [formData, setFormData] = useState({ customerName: "", reviewContent: "", status: "approved" });
+
+  // Fill / reset the form every time the modal opens
+  useEffect(() => {
+    if (!open) return;
+    setFormData({
+      customerName: initialData?.customerName || "",
+      reviewContent: initialData?.reviewContent || "",
+      status: initialData?.status || "approved",
+    });
+    setRating(initialData?.rating || 0);
+    setExistingImages(initialData?.images || []);
+    setSelectedImages([]);
+  }, [open, initialData]);
 
   const handleChange = (e) => {
-    setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }))
-  }
+    setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
+  };
 
-  const handleImageChange = (e) => {
-    const files = Array.from(e.target.files);
-    setSelectedImages(files);
-  }
+  const totalImages = existingImages.length + selectedImages.length;
 
   const handleSubmit = (e) => {
-    e.preventDefault();
-    console.log(formData);
-    console.log(selectedImages);
-  }
+    e?.preventDefault();
+    if (!formData.customerName.trim()) return toast.error("Customer name is required");
+    if (!rating) return toast.error("Please select a rating");
+    if (!formData.reviewContent.trim()) return toast.error("Review content is required");
+
+    const fd = new FormData();
+    fd.append("customerName", formData.customerName.trim());
+    fd.append("reviewContent", formData.reviewContent.trim());
+    fd.append("status", formData.status);
+    fd.append("rating", rating);
+    if (isEditMode) fd.append("existingImages", JSON.stringify(existingImages));
+    selectedImages.forEach((img) => fd.append("images", img.file));
+
+    const base = import.meta.env.VITE_API_BASE_URL;
+    const req = isEditMode
+      ? axios.put(`${base}testimonial/update/${initialData._id}`, fd)
+      : axios.post(`${base}testimonial/create`, fd);
+
+    setSaving(true);
+    req
+      .then((res) => {
+        toast.success(res.data.message);
+        onOpenChange(false);
+        onSaved?.();
+      })
+      .catch((err) => toast.error(err.response?.data?.message || "Failed to save testimonial"))
+      .finally(() => setSaving(false));
+  };
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md sm:max-w-xl bg-white rounded-2xl border border-gray-200/80 shadow-2xl p-0 overflow-hidden">
@@ -61,7 +96,7 @@ export default function TestimonialFormModal({ open, onOpenChange, initialData =
         </div>
 
         {/* Form Body - Completely static UI presentation */}
-        <form >
+        <form onSubmit={handleSubmit}>
           <div className="p-6 space-y-4 max-h-[75vh] overflow-y-auto">
             {/* Customer Name */}
             <div className="space-y-1.5">
@@ -74,7 +109,8 @@ export default function TestimonialFormModal({ open, onOpenChange, initialData =
                   type="text"
                   name="customerName"
                   placeholder="e.g. Sarah Jenkins"
-                  defaultValue={initialData?.customerName || ""}
+                  value={formData.customerName}
+                  onChange={handleChange}
                   className="pl-9 h-10 rounded-xl border-gray-200 bg-gray-50/50 text-xs focus:bg-white focus:border-[#5A34FD] focus-visible:ring-[#5A34FD]/20"
                 />
               </div>
@@ -88,7 +124,9 @@ export default function TestimonialFormModal({ open, onOpenChange, initialData =
                   Status <span className="text-rose-500">*</span>
                 </Label>
                 <select
-                  defaultValue={initialData?.status}
+                  name="status"
+                  value={formData.status}
+                  onChange={handleChange}
                   className="w-full h-10 px-3 rounded-xl border border-gray-200 bg-gray-50/50 text-xs text-gray-800 focus:bg-white focus:border-[#5A34FD] focus:outline-none focus:ring-2 focus:ring-[#5A34FD]/20 transition-all cursor-pointer"
                 >
                   <option value="approved">Active (Published)</option>
@@ -139,8 +177,10 @@ export default function TestimonialFormModal({ open, onOpenChange, initialData =
               </Label>
               <Textarea
                 rows={3}
+                name="reviewContent"
                 placeholder="Enter customer feedback or testimonial review..."
-                defaultValue={initialData?.review || ""}
+                value={formData.reviewContent}
+                onChange={handleChange}
                 className="rounded-xl border-gray-200 bg-gray-50/50 text-xs text-gray-900 focus:bg-white focus:border-[#5A34FD] focus-visible:ring-[#5A34FD]/20 resize-none"
               />
             </div>
@@ -168,22 +208,38 @@ export default function TestimonialFormModal({ open, onOpenChange, initialData =
                 <p className="text-[11px] text-gray-400 mt-0.5">
                   PNG, JPG or WEBP (up to 5MB each)
                 </p>
-                <input type="file" ref={fileInputRef} className="hidden" accept="image/*" name="" id="" onChange={(e) => {
+                <input type="file" multiple ref={fileInputRef} className="hidden" accept="image/*" onClick={(e) => e.stopPropagation()} onChange={(e) => {
                   const files = Array.from(e.target.files)
                   const previews = files.map((file) => ({
                     file,
                     url: URL.createObjectURL(file),
                   }));
-                  setSelectedImages((prev) => [...prev, ...previews].slice(0, 5));
+                  setSelectedImages((prev) => [...prev, ...previews].slice(0, Math.max(0, 5 - existingImages.length)));
+                  e.target.value = "";
                 }} />
               </div>
 
               {/* Static Image Previews Section */}
               <div className="space-y-1.5 pt-1">
                 <span className="text-[11px] font-semibold text-gray-500 uppercase tracking-wider block">
-                  Attached Photo Previews ({selectedImages.length})
+                  Attached Photo Previews ({totalImages})
                 </span>
                 <div className="flex flex-wrap items-center gap-2.5">
+                  {existingImages.map((img) => (
+                    <div key={img} className="relative w-16 h-16 rounded-xl border border-gray-200 bg-gray-100 overflow-hidden group shrink-0">
+                      <img src={testimonialImg(img)} alt="" className="w-full h-full object-cover" />
+                      <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                        <button
+                          type="button"
+                          className="w-6 h-6 rounded-full bg-rose-500 text-white flex items-center justify-center cursor-pointer"
+                          title="Remove photo"
+                          onClick={() => setExistingImages((prev) => prev.filter((x) => x !== img))}
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
                   {selectedImages.map((image, index) => (
                     <div
                       key={`new-${index}`}
@@ -210,7 +266,7 @@ export default function TestimonialFormModal({ open, onOpenChange, initialData =
                   ))}
 
                   {/* Add More Photos Placeholder Tile */}
-                  <button
+                  {totalImages < 5 && <button
                     type="button"
                     className="w-16 h-16 rounded-xl border-2 border-dashed border-gray-200 hover:border-[#5A34FD] text-gray-400 hover:text-[#5A34FD] bg-gray-50/50 hover:bg-purple-50/20 flex flex-col items-center justify-center gap-0.5 transition-all cursor-pointer shrink-0"
                     title="Add more photos"
@@ -218,7 +274,7 @@ export default function TestimonialFormModal({ open, onOpenChange, initialData =
                   >
                     <Plus className="w-4 h-4 stroke-[2.5]" />
                     <span className="text-[9px] font-semibold">Add Photo</span>
-                  </button>
+                  </button>}
                 </div>
               </div>
             </div>
@@ -237,10 +293,11 @@ export default function TestimonialFormModal({ open, onOpenChange, initialData =
           </Button>
           <Button
             type="button"
-            onClick={() => onOpenChange(false)}
+            onClick={handleSubmit}
+            disabled={saving}
             className="h-9 px-5 rounded-xl bg-[#5A34FD] hover:bg-[#4C2BD8] text-white text-xs font-semibold shadow-xs cursor-pointer transition-colors"
           >
-            {isEditMode ? "Update Testimonial" : "Save Testimonial"}
+            {saving ? "Saving..." : isEditMode ? "Update Testimonial" : "Save Testimonial"}
           </Button>
         </div>
       </DialogContent>
