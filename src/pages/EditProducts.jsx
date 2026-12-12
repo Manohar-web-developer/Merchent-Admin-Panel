@@ -59,6 +59,7 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import { useDropzone } from "react-dropzone";
 import axios from "axios";
+import { SERVER_URL } from "@/lib/api";
 import { toast } from "sonner";
 
 function SortableImage({ img, index, onRemove, isExisting }) {
@@ -230,8 +231,8 @@ export default function EditProducts() {
   const formatImageUrl = (filename) => {
     if (!filename) return "";
     if (typeof filename === "string" && filename.startsWith("http")) return filename;
-    if (filename.startsWith("uploads/")) return `http://localhost:4000/${filename}`;
-    return `http://localhost:4000/uploads/products/${filename}`;
+    if (filename.startsWith("uploads/")) return `${SERVER_URL}${filename}`;
+    return `${SERVER_URL}uploads/products/${filename}`;
   };
 
   // Fetch Master Data & Product Details

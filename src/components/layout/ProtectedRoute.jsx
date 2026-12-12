@@ -6,6 +6,8 @@ import { SidebarProvider } from '../ui/sidebar';
 import AppSidebar from './AppSidebar';
 import Header from './Header';
 import axios from 'axios';
+import store from '@/redux/store';
+import { login } from '@/redux/loginSlice';
 
 
 
@@ -46,8 +48,10 @@ export default function ProtectedRoute() {
         }
       })
       .catch((error) => {
-        if (error.response?.status === 401) {
+        // 401 = expired token, 403 = website customer account → log out (prevents a login ↔ dashboard loop)
+        if (error.response?.status === 401 || error.response?.status === 403) {
           Cookies.remove("user_token");
+          store.dispatch(login(""));
         }
 
         setIsAuthenticated(false);

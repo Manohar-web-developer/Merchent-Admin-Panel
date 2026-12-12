@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/table";
 import { useEffect, useState } from "react";
 import axios from "axios";
+import { SERVER_URL } from "@/lib/api";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -78,9 +79,9 @@ const getImageUrl = (item) => {
         return firstImg;
       }
       if (firstImg.startsWith("uploads/")) {
-        return `http://localhost:4000/${firstImg}`;
+        return `${SERVER_URL}${firstImg}`;
       }
-      return `http://localhost:4000/uploads/products/${firstImg}`;
+      return `${SERVER_URL}uploads/products/${firstImg}`;
     }
   }
   if (typeof item.images === "string" && item.images.startsWith("http")) {
